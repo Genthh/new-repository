@@ -1,0 +1,174 @@
+{% block bundle_configurator %}
+<div class="bundle-configurator sw-page sw-page--default">
+<div style="margin-top: 40px;">
+    <sw-page>
+        <template #smart-bar-header>
+            <h2 class="sw-page__title">Bundle Configurator</h2>
+        </template>
+        <template #content>
+
+            <div style="margin-top: 40px;" class="sw-page__content-inner">
+
+                <sw-card
+                    title="Create a New Bundle"
+                    :isLoading="isLoading"
+                    class="mb-20"
+                >
+                    <sw-card-section divider="bottom">
+                        <div class="bundle-form" style="display:flex; gap:16px; align-items:flex-end; flex-wrap:wrap;">
+                            <sw-text-field
+                                v-model:value="newBundle.title"
+                                placeholder="Enter bundle name"
+                                label="Bundle Title"
+                                style="min-width:220px;"
+                            />
+                            <sw-button
+                                variant="primary"
+                                {# size="small" #}
+                                @click="createBundle"
+                            >
+                                Create
+                            </sw-button>
+                        </div>
+                    </sw-card-section>
+                </sw-card>
+
+                <sw-card
+                    title="Product Bundles"
+                    :isLoading="isLoading"
+                >
+                    <sw-card-section>
+                        <template v-if="!bundles.length && !isLoading">
+                            <sw-empty-state
+                                title="No bundles yet"
+                                subline="Create a new bundle to start assigning products."
+                            />
+                        </template>
+
+                        <template v-else-if="bundles.length">
+                            <sw-data-grid
+                                :dataSource="bundles"
+                                :showSelection="false"
+                                :showActions="false"
+                                :columns="[
+                                    { property: 'title', label: 'Title' },
+                                    { property: 'active', label: 'Active' },
+                                    { property: 'delete', label: 'Actions', sortable: false }
+                                ]"
+                            >
+                                <template #column-delete="{ item }">
+                                    <div style="display:flex; gap:8px;">
+                                        <sw-button
+                                            variant="danger"
+                                            size="small"
+                                            @click="deleteBundle(item.id)"
+                                        >
+                                            Delete
+                                        </sw-button>
+                                        <sw-button
+                                            variant="primary"
+                                            size="small"
+                                            @click="openAssignModal(item)"
+                                        >
+                                            Assign Product
+                                        </sw-button>
+                                        <sw-button
+                                            size="small"
+                                            @click="selectBundle(item)"
+                                        >
+                                            View
+                                        </sw-button>
+                                    </div>
+                                </template>
+                            </sw-data-grid>
+                        </template>
+                    </sw-card-section>
+                </sw-card>
+
+                <sw-card
+                    v-if="selectedBundle"
+                    :title="`Assigned Products for ${selectedBundle.title}`"
+                    class="assigned-card mt-20"
+                >
+                    <sw-card-section>
+                        <template v-if="!assignedProducts.length">
+                            <sw-empty-state
+                                title="No products assigned"
+                                subline="Assign products to this bundle using the button above."
+                            />
+                        </template>
+
+                        <template v-else>
+                            <sw-data-grid
+                                :dataSource="assignedProducts"
+                                :showSelection="false"
+                                :columns="[
+                                    { property: 'product.name', label: 'Product' },
+                                    { property: 'quantity', label: 'Quantity' }
+                                ]"
+                            >
+                                <template #column-product.name="{ item }">
+                                    <div v-if="item.product" class="product-cell">
+                                        <div class="product-info">
+                                            <strong>{{ item.product.name }}</strong><br />
+                                            <small class="sku">{{ item.product.productNumber }}</small>
+                                        </div>
+                                    </div>
+                                    <div v-else>—</div>
+                                </template>
+
+                                <template #actions="{ item }">
+                                    <sw-button
+                                        variant="danger"
+                                        size="small"
+                                        @click="removeProduct(item.id)"
+                                    >
+                                        Delete
+                                    </sw-button>
+                                </template>
+                            </sw-data-grid>
+                        </template>
+                    </sw-card-section>
+                </sw-card>
+            </div>
+        </template>
+    </sw-page>
+</div>
+
+    <sw-modal
+        v-if="showAssignModal"
+        title="Assign Product to Bundle"
+        @modal-close="closeAssignModal"
+        variant="large"
+    >
+        <div class="assign-modal-content">
+            <sw-entity-single-select
+                entity="product"
+                v-model:value="selectedProductId"
+                label="Select Product"
+                placeholder="Search product..."
+            />
+            <sw-number-field
+                v-model:value="assignQuantity"
+                label="Quantity"
+                numberType="int"
+                min="1"
+            />
+        </div>
+
+        <template #modal-footer>
+            <div style="display:contents;">
+                <sw-button @click="closeAssignModal">Cancel</sw-button>
+                <sw-button
+                    variant="primary"
+                    :isLoading="isAssigning"
+                    @click="confirmAssignProduct"
+                >
+                    Assign
+                </sw-button>
+            </div>
+        </template>
+    </sw-modal>
+
+</div>
+{% endblock %}
